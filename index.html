@@ -268,7 +268,7 @@
     <div class="badge"></div>
     <div>
       <h1>ADVAN A048 — AC Tyre File Generator</h1>
-      <div class="subtitle">Anchored to RedX <code>235/45R17</code> base · generates <code>tyres.ini</code> + all 8 LUT files · 100% offline</div>
+      <div class="subtitle">Anchored to <code>235/45R17</code> A048 base · generates <code>tyres.ini</code> + all 8 LUT files · 100% offline</div>
     </div>
   </div>
   <div class="actions">
@@ -364,7 +364,7 @@
     <div id="alerts" class="alerts"></div>
 
     <div class="footnote">
-      <strong>Physics realism note:</strong> This scales empirical parameters relative to your verified <code>235/45R17</code> A048 base. Rubber-compound curves (<code>perfcurve</code>, <code>wearcurve</code>, <code>fl</code>, <code>fs</code>) remain anchored to the A048 compound. After changing outer diameter, re-check <code>BASEY</code>, <code>ROD_LENGTH</code>, fender clearance, and hot pressure (~<code>30 psi</code> target) in AC's <em>Suspensions / Car Physics</em> app.
+      <strong>Physics realism note:</strong> This scales empirical parameters relative to the <code>235/45R17</code> A048 base. Rubber-compound curves (<code>perfcurve</code>, <code>wearcurve</code>, <code>fl</code>, <code>fs</code>) remain anchored to the A048 compound. After changing outer diameter, re-check <code>BASEY</code>, <code>ROD_LENGTH</code>, fender clearance, and hot pressure (~<code>30 psi</code> target) in AC's <em>Suspensions / Car Physics</em> app.
     </div>
   </section>
 
@@ -418,7 +418,7 @@
 
 <script>
 // =========================================================================
-// VERIFIED BASE DATA — rr_Mitsubishi_lanevo_V_RedX/data (Yokohama A048 235/45R17)
+// VERIFIED BASE DATA — Yokohama ADVAN A048 235/45R17
 // =========================================================================
 const BASE = {
   W: 235,
@@ -734,7 +734,7 @@ INDEX=0
 
 ; =========================================================================
 ; COMPOUND 0: ${F.W}/${F.AR}R${F.RIM} F / ${R.W}/${R.AR}R${R.RIM} R (YOKOHAMA ADVAN A048)
-; Generated from RedX 235/45R17 A048 base (Rim ${F.J}J F / ${R.J}J R)
+; Generated from 235/45R17 A048 base (Rim ${F.J}J F / ${R.J}J R)
 ; =========================================================================
 
 [FRONT]
@@ -1128,7 +1128,7 @@ function render() {
   }
   if (alerts.length === 0) {
     alerts.push({ cls: 'ok', text: F.isExactBase && R.isExactBase
-      ? 'Exact match to your RedX 235/45R17 A048 base files.'
+      ? 'Exact match to the 235/45R17 A048 base files.'
       : 'Clean fitment — rim width, outer diameter, and AWD radius match all within safe window.' });
   }
   $('alerts').innerHTML = alerts.map(a => `<div class="alert ${a.cls}">${a.text}</div>`).join('');
