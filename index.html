@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ADVAN A048 — Assetto Corsa Tyre Generator</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --panel: #13171f;
+    --panel-2: #191f2a;
+    --border: #252d3c;
+    --text: #e6ebf2;
+    --muted: #8a96a8;
+    --accent: #ef4444;
+    --accent-2: #38bdf8;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at top right, #1b1116 0%, var(--bg) 42%);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  header {
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(12, 14, 18, 0.85);
+    backdrop-filter: blur(8px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    width: 10px; height: 32px; border-radius: 3px;
+    background: linear-gradient(180deg, #ef4444, #991b1b);
+  }
+  h1 { margin: 0; font-size: 18px; letter-spacing: 0.2px; }
+  .subtitle { color: var(--muted); font-size: 12px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: #3f4c63; background: #202836; }
+  button.primary {
+    background: var(--accent);
+    border-color: #dc2626;
+    color: #fff;
+  }
+  button.primary:hover { background: #dc2626; }
+  button.small { padding: 4px 10px; font-size: 12px; }
+
+  main {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; padding: 14px; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    padding: 6px;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .seg button.active { background: var(--panel-2); color: var(--text); }
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .field-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 7px 9px;
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent-2); }
+  .section-title {
+    margin: 14px 0 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .presets button { font-size: 11px; padding: 4px 8px; font-weight: 500; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #cbd5e1;
+    margin: 8px 0;
+    gap: 8px;
+  }
+  .toggle-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .alerts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .alert {
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    border: 1px solid;
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fcd34d;
+  }
+  .alert.ok {
+    background: rgba(34, 197, 94, 0.08);
+    border-color: rgba(34, 197, 94, 0.35);
+    color: #86efac;
+  }
+  .alert.bad {
+    background: rgba(239, 68, 68, 0.10);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+  }
+
+  .right-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 1160px) { .charts { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 680px) { .charts { grid-template-columns: 1fr; } }
+  .chart-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  canvas { width: 100%; height: 150px; display: block; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; font-family: var(--mono); }
+  th:first-child, td:first-child { text-align: left; font-family: var(--sans); color: #cbd5e1; }
+  th { font-size: 11px; color: var(--muted); font-family: var(--sans); font-weight: 600; }
+  .pos { color: var(--good); }
+  .neg { color: #f87171; }
+  .flat { color: var(--muted); }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tabs button {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 9px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .tabs button.active {
+    background: var(--panel-2);
+    color: var(--text);
+    border-color: var(--accent-2);
+  }
+  .code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+  pre {
+    margin: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow: auto;
+    max-height: 360px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.45;
+    color: #dbe4f0;
+  }
+  .footnote {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="badge"></div>
+    <div>
+      <h1>ADVAN A048 — AC Tyre File Generator</h1>
+      <div class="subtitle">Anchored to RedX <code>235/45R17</code> base · generates <code>tyres.ini</code> + all 8 LUT files · 100% offline</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="btnReset">Reset to 235/45R17 Base</button>
+    <button id="btnDownloadOne">Download Active File</button>
+    <button class="primary" id="btnDownloadZip">Download All (.zip)</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Tyre Dimensions &amp; Fitment</h2>
+
+    <div class="presets">
+      <button data-preset="205,50,15">205/50R15</button>
+      <button data-preset="225,45,16">225/45R16</button>
+      <button data-preset="225,45,17">225/45R17</button>
+      <button data-preset="235,45,17">235/45R17 (Base)</button>
+      <button data-preset="245,40,17">245/40R17</button>
+      <button data-preset="255,40,17">255/40R17</button>
+      <button data-preset="265,35,18">265/35R18</button>
+      <button data-stagger="235,45,17,255,40,17">235 / 255 Stag</button>
+    </div>
+
+    <div class="seg">
+      <button id="modeSquare" class="active">Square Setup</button>
+      <button id="modeStag">Staggered (F / R)</button>
+    </div>
+
+    <div class="section-title" style="margin-top:0;padding-top:0;border-top:none;">
+      <span id="frontLabel">Tyre Size (Front &amp; Rear)</span>
+      <span id="frontTag" style="font-family:var(--mono);color:var(--accent-2);font-size:11px;"></span>
+    </div>
+    <div class="field-grid">
+      <div><label>Width (mm)</label><input id="fW" type="number" min="155" max="355" step="5" value="235" /></div>
+      <div><label>Profile (%)</label><input id="fAR" type="number" min="25" max="75" step="5" value="45" /></div>
+      <div><label>Rim (in)</label><input id="fRim" type="number" min="13" max="22" step="1" value="17" /></div>
+    </div>
+    <div class="field-grid-2">
+      <div><label>Rim Width J (blank = auto)</label><input id="fJ" type="number" min="5" max="14" step="0.5" placeholder="Auto (8.5J)" /></div>
+      <div><label>Cold Pressure (psi)</label><input id="fPsi" type="number" min="15" max="42" step="1" value="24" /></div>
+    </div>
+
+    <div id="rearSection" class="hidden">
+      <div class="section-title">
+        <span>Rear Tyre Size</span>
+        <span id="rearTag" style="font-family:var(--mono);color:var(--warn);font-size:11px;"></span>
+      </div>
+      <div class="field-grid">
+        <div><label>Width (mm)</label><input id="rW" type="number" min="155" max="355" step="5" value="255" /></div>
+        <div><label>Profile (%)</label><input id="rAR" type="number" min="25" max="75" step="5" value="40" /></div>
+        <div><label>Rim (in)</label><input id="rRim" type="number" min="13" max="22" step="1" value="17" /></div>
+      </div>
+      <div class="field-grid-2">
+        <div><label>Rim Width J (blank = auto)</label><input id="rJ" type="number" min="5" max="14" step="0.5" placeholder="Auto (9.0J)" /></div>
+        <div><label>Cold Pressure (psi)</label><input id="rPsi" type="number" min="15" max="42" step="1" value="25" /></div>
+      </div>
+    </div>
+
+    <div id="squareRearPsiWrap" class="field-grid-2" style="margin-top:4px;">
+      <div><label>Rear Cold Pressure (psi)</label><input id="sqRPsi" type="number" min="15" max="42" step="1" value="25" /></div>
+      <div><label>File Prefix</label><input id="prefix" type="text" value="tyre" /></div>
+    </div>
+
+    <div class="section-title"><span>Physics Scaling Model</span></div>
+    <div style="margin-bottom:8px;">
+      <label>Width → Grip Sensitivity (same A048 rubber)</label>
+      <select id="gripMode">
+        <option value="0.65" selected>Realistic (k_w = 0.65 · ~+1% per +20mm)</option>
+        <option value="0.45">Conservative (k_w = 0.45 · ~+0.7% per +20mm)</option>
+        <option value="0.0">Pure Base Compound (k_w = 0.00 · no μ gain)</option>
+      </select>
+    </div>
+    <div class="toggle-row">
+      <span>Include rim-width stretch/pinch effect</span>
+      <input id="useRimStretch" type="checkbox" checked />
+    </div>
+    <div class="toggle-row">
+      <span>Scale thermal parameters with tyre size</span>
+      <input id="scaleThermals" type="checkbox" checked />
+    </div>
+    <div class="toggle-row">
+      <span>Scale camber peak slightly w/ profile</span>
+      <input id="scaleDcamber" type="checkbox" />
+    </div>
+
+    <div class="section-title"><span>Car Context (Warnings Only)</span></div>
+    <div class="toggle-row">
+      <span>AWD car (warn if F/R diameter mismatch &gt; 0.5%)</span>
+      <input id="isAwd" type="checkbox" checked />
+    </div>
+
+    <div id="alerts" class="alerts"></div>
+
+    <div class="footnote">
+      <strong>Physics realism note:</strong> This scales empirical parameters relative to your verified <code>235/45R17</code> A048 base. Rubber-compound curves (<code>perfcurve</code>, <code>wearcurve</code>, <code>fl</code>, <code>fs</code>) remain anchored to the A048 compound. After changing outer diameter, re-check <code>BASEY</code>, <code>ROD_LENGTH</code>, fender clearance, and hot pressure (~<code>30 psi</code> target) in AC's <em>Suspensions / Car Physics</em> app.
+    </div>
+  </section>
+
+  <section class="right-col">
+    <div class="card">
+      <h2>
+        <span>Curve Comparison</span>
+        <span class="legend">
+          <span><span class="dot" style="background:#64748b"></span>Base 235/45R17</span>
+          <span><span class="dot" style="background:#38bdf8"></span>Front</span>
+          <span id="legendRear" class="hidden"><span class="dot" style="background:#f59e0b"></span>Rear</span>
+        </span>
+      </h2>
+      <div class="charts">
+        <div class="chart-box">
+          <div class="chart-head"><span>Lateral μ (DY vs Fz)</span><span id="dyStat"></span></div>
+          <canvas id="cDY" width="420" height="200"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-head"><span>Longitudinal μ (DX vs Fz)</span><span id="dxStat"></span></div>
+          <canvas id="cDX" width="420" height="200"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="chart-head"><span>Camber Spring Mult</span><span id="csStat"></span></div>
+          <canvas id="cCS" width="420" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Computed Parameter Delta vs Base (235/45R17)</span></h2>
+      <div style="overflow-x:auto;">
+        <table id="deltaTable"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Generated Files Preview</span><span id="fileCountTag" style="font-family:var(--mono);font-size:11px;"></span></h2>
+      <div class="tabs" id="fileTabs"></div>
+      <div class="code-head">
+        <span id="activeFileName">tyres.ini</span>
+        <div style="display:flex;gap:6px;">
+          <button class="small" id="btnCopy">Copy Content</button>
+          <button class="small" id="btnDownloadActive">Save File</button>
+        </div>
+      </div>
+      <pre id="codePreview"></pre>
+    </div>
+  </section>
+</main>
+
+<script>
+// =========================================================================
+// VERIFIED BASE DATA — rr_Mitsubishi_lanevo_V_RedX/data (Yokohama A048 235/45R17)
+// =========================================================================
+const BASE = {
+  W: 235,
+  AR: 45,
+  RIM: 17,
+  J: 8.5,
+  H: 235 * 0.45,                         // 105.75 mm
+  D: 17 * 25.4 + 2 * (235 * 0.45),       // 643.3 mm
+  RADIUS_RAW: (17 * 25.4 + 2 * (235 * 0.45)) / 2000, // 0.32165 m
+  RADIUS_FILE: 0.322,
+  RIM_RADIUS: (17 + 1) * 0.0254 / 2,     // 0.2286 m (Kunos +1" lip rule)
+  ANGULAR_INERTIA: 1.08,
+  DAMP: 550,
+  RATE: 252000,
+  SPEED_SENSITIVITY: 0.0010,
+  RELAXATION_LENGTH: 0.072,
+  ROLLING_RESISTANCE_0: 10,
+  ROLLING_RESISTANCE_1: 0.0010,
+  ROLLING_RESISTANCE_SLIP: 500,
+  CAMBER_GAIN: 0.130,
+  DX_CAMBER_REF: 4,
+  DX_CAMBER_MULT: 0.98,
+  FRICTION_LIMIT_ANGLE: 8.15,
+  PRESSURE_STATIC_F: 24,
+  PRESSURE_STATIC_R: 25,
+  PRESSURE_SPRING_GAIN: 7500,
+  PRESSURE_FLEX_GAIN: -0.35,
+  PRESSURE_RR_GAIN: 0.5,
+  PRESSURE_D_GAIN: 0.0030,
+  PRESSURE_IDEAL: 30,
+  FZ0: 3000,
+  FLEX_GAIN: 0.048,
+  FALLOFF_YSPEED_MULT: 0.9,
+  DROPOFF_FACTOR_0: 7.0,
+  DROPOFF_FACTOR_1: 0.45,
+  CX_MULT: 1.04,
+  RADIUS_ANGULAR_K: 0.020,
+  RADIUS_ANGULAR_K_2: 0.05,
+  ROLLING_RADIUS_MULT: 0.1,
+  BRAKE_DX_MOD: 0.05,
+  COMBINED_FACTOR: 2.12,
+  COMBINED_FACTOR_1: 0.4,
+  COMBINED_FACTOR_BRAKE_MULT: 0.99,
+  COMBINED_FACTOR_LOAD_K: 0.20,
+  SIDEWALL_K_MULT: 0.92,
+  SIDEWALL_K_MULT_X: 2.0,
+  THERMAL_FRONT: {
+    SURFACE_TRANSFER: 0.0170,
+    PATCH_TRANSFER: 0.00032,
+    CORE_TRANSFER: 0.00013,
+    INTERNAL_CORE_TRANSFER: 0.0032,
+    FRICTION_K: 0.0620,
+    ROLLING_K: 0.2100,
+    GRAIN_GAMMA: 1.0,
+    GRAIN_GAIN: 0.15,
+    BLISTER_GAMMA: 1.0,
+    BLISTER_GAIN: 0.15,
+    COOL_FACTOR: 2.30,
+    SURFACE_ROLLING_K: 1.2200,
+  },
+  THERMAL_REAR: {
+    SURFACE_TRANSFER: 0.0155,
+    PATCH_TRANSFER: 0.00032,
+    CORE_TRANSFER: 0.00014,
+    INTERNAL_CORE_TRANSFER: 0.0030,
+    FRICTION_K: 0.0640,
+    ROLLING_K: 0.2050,
+    GRAIN_GAMMA: 1.0,
+    GRAIN_GAIN: 0.15,
+    BLISTER_GAMMA: 1.0,
+    BLISTER_GAIN: 0.15,
+    COOL_FACTOR: 2.02,
+    SURFACE_ROLLING_K: 1.2000,
+  },
+  LUTS: {
+    camber_spring: [
+      [-10, 0.88], [-8, 0.91], [-6, 0.935], [-4, 0.955], [-2, 0.985],
+      [-1, 0.995], [0, 1.00], [1, 0.995], [2, 0.985], [4, 0.955],
+      [6, 0.935], [8, 0.91], [10, 0.88]
+    ],
+    dx: [
+      [0, 1.680], [500, 1.581], [1000, 1.470], [1500, 1.409], [2000, 1.367],
+      [3000, 1.310], [4000, 1.271], [5000, 1.242], [6000, 1.218], [7500, 1.190],
+      [9000, 1.167], [12000, 1.132], [15000, 1.106], [18000, 1.085], [21000, 1.068], [24000, 1.053]
+    ],
+    dy: [
+      [0, 1.850], [500, 1.703], [1000, 1.530], [1500, 1.437], [2000, 1.374],
+      [3000, 1.290], [4000, 1.234], [5000, 1.192], [6000, 1.158], [7500, 1.119],
+      [9000, 1.088], [12000, 1.041], [15000, 1.005], [18000, 0.977], [21000, 0.954], [24000, 0.934]
+    ],
+    dcamber: [
+      [-90, 0.75], [-10, 0.94], [-7, 1.00], [-6, 1.02], [-5, 1.035],
+      [-4, 1.045], [-3, 1.05], [-2, 1.04], [-1, 1.02], [0, 1.00],
+      [1, 0.985], [2, 0.97], [3, 0.955], [4, 0.94], [5, 0.92],
+      [6, 0.90], [10, 0.85], [90, 0.72]
+    ],
+    fl: [[0,0.85],[20,0.86],[40,0.87],[65,0.875],[85,0.875],[105,0.87],[140,0.86],[200,0.84],[300,0.81]],
+    fs: [[0,3.5],[20,3.2],[40,2.8],[65,2.5],[100,2.5],[140,2.6],[200,2.8],[300,3.0]],
+    perfcurve: [[0,0.82],[20,0.92],[40,0.96],[55,0.99],[65,1.00],[75,1.00],[85,1.00],[95,1.00],[105,0.98],[120,0.96],[140,0.94],[160,0.88],[200,0.82],[250,0.62]],
+    wearcurve: [[0,100],[1.0,100],[5.0,99.2],[10.0,98.2],[20.0,96.0],[30.0,93.5],[45.0,90.0],[65.0,85.5],[90.0,80.0]],
+  }
+};
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const roundTo = (v, d) => Number(v.toFixed(d));
+
+function recommendedJ(widthMm) {
+  // Ideal motorsport rim width ~ 0.919 * W (matches 235 -> 8.5J, 255 -> 9.0J, 205 -> 7.5J)
+  const raw = (widthMm * 0.919) / 25.4;
+  return Math.round(raw * 2) / 2;
+}
+
+function interpPts(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  if (x >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    if (x >= x0 && x <= x1) {
+      return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+// Evaluate scaled mu LUT with exact base reproduction when W=235, AR=45, RIM=17
+function scaleMuLut(baseLut, isExactBase, effRatio, expTail) {
+  if (isExactBase) return baseLut.map(([x, y]) => [x, y]);
+  const cap = baseLut[0][1] * 1.04; // prevent unrealistic low-load spikes
+  return baseLut.map(([fz, baseMu]) => {
+    if (fz === 0) {
+      // Modest shift at 0 load derived from 500N ratio
+      const mu500 = interpPts(baseLut, 500 / effRatio);
+      const r = clamp(mu500 / interpPts(baseLut, 500), 0.94, 1.04);
+      return [0, roundTo(Math.min(cap, baseMu * r), 3)];
+    }
+    const fzEff = fz / effRatio;
+    let mu;
+    if (fzEff <= baseLut[baseLut.length - 1][0]) {
+      // If below 500N, extrapolate smoothly using tail exponent anchored at 500N
+      if (fzEff < 500) {
+        mu = baseLut[1][1] * Math.pow(Math.max(fzEff, 120) / 500, -expTail * 0.65);
+      } else {
+        mu = interpPts(baseLut, fzEff);
+      }
+    } else {
+      mu = baseLut[baseLut.length - 1][1] * Math.pow(fzEff / baseLut[baseLut.length - 1][0], -expTail);
+    }
+    return [fz, roundTo(Math.min(cap, mu), 3)];
+  });
+}
+
+function computeTyre(spec, axleKey, opts) {
+  const W = spec.W;
+  const AR = spec.AR;
+  const RIM = spec.RIM;
+  const autoJ = recommendedJ(W);
+  const J = spec.J > 0 ? spec.J : autoJ;
+
+  const H = W * (AR / 100);
+  const D = RIM * 25.4 + 2 * H;
+  const radiusRaw = D / 2000;
+  const isExactGeom = (W === BASE.W && AR === BASE.AR && RIM === BASE.RIM);
+  const isExactBase = isExactGeom && Math.abs(J - BASE.J) < 1e-6;
+
+  // Match base file rounding (0.322) when exact base, else 4 decimals for precision
+  const RADIUS = isExactGeom ? BASE.RADIUS_FILE : roundTo(radiusRaw, 4);
+  const RIM_RADIUS = roundTo(((RIM + 1.0) * 0.0254) / 2, 4);
+
+  const wR = W / BASE.W;
+  const hR = H / BASE.H;
+  const dR = D / BASE.D;
+  const rimR = RIM / BASE.RIM;
+
+  // Stretch/pinch ratio relative to base (8.5 * 25.4 / 235 = 0.9187)
+  const baseStretch = (BASE.J * 25.4) / BASE.W;
+  const curStretch = (J * 25.4) / W;
+  const stretchRatio = opts.useRimStretch ? clamp(curStretch / baseStretch, 0.80, 1.22) : 1.0;
+
+  // Vertical spring rate: wider belt + shorter sidewall + stretched rim = stiffer carcass
+  const rateScale = Math.pow(wR, 0.35) * Math.pow(1 / hR, 0.55) * Math.pow(stretchRatio, 0.28);
+  const RATE = isExactBase ? BASE.RATE : Math.round((BASE.RATE * rateScale) / 500) * 500;
+  const DAMP = isExactBase ? BASE.DAMP : Math.round(BASE.DAMP * Math.sqrt(RATE / BASE.RATE) / 5) * 5;
+
+  // Angular inertia: 35% hub/rotor fixed + 65% rim/tyre scaling
+  const rimMassProxy = Math.pow(rimR, 1.35) * Math.pow(J / BASE.J, 0.45);
+  const tyreMassProxy = wR * Math.pow(hR, 0.55) * Math.pow(dR, 0.5);
+  const inertiaFactor = 0.35 + 0.35 * rimMassProxy * Math.pow(rimR, 1.4) + 0.30 * tyreMassProxy * Math.pow(dR, 1.6);
+  const ANGULAR_INERTIA = isExactBase ? BASE.ANGULAR_INERTIA : roundTo(BASE.ANGULAR_INERTIA * clamp(inertiaFactor, 0.60, 1.90), 3);
+
+  // Sidewall flex, relaxation length & peak slip angle
+  const flexScale = Math.pow(hR, 0.55) * Math.pow(1 / wR, 0.25) * Math.pow(1 / stretchRatio, 0.55);
+  const FLEX_GAIN = isExactBase ? BASE.FLEX_GAIN : roundTo(clamp(BASE.FLEX_GAIN * flexScale, 0.025, 0.095), 4);
+
+  const relScale = Math.pow(hR, 0.35) * Math.pow(dR, 0.15) * Math.pow(1 / stretchRatio, 0.20);
+  const RELAXATION_LENGTH = isExactBase ? BASE.RELAXATION_LENGTH : roundTo(clamp(BASE.RELAXATION_LENGTH * relScale, 0.055, 0.105), 4);
+
+  const slipScale = Math.pow(hR, 0.22) * Math.pow(1 / wR, 0.08) * Math.pow(1 / stretchRatio, 0.18);
+  const FRICTION_LIMIT_ANGLE = isExactBase ? BASE.FRICTION_LIMIT_ANGLE : roundTo(clamp(BASE.FRICTION_LIMIT_ANGLE * slipScale, 6.8, 9.8), 2);
+
+  const PRESSURE_SPRING_GAIN = isExactBase ? BASE.PRESSURE_SPRING_GAIN : Math.round((BASE.PRESSURE_SPRING_GAIN * Math.sqrt(RATE / BASE.RATE)) / 50) * 50;
+
+  const rr0Scale = Math.pow(wR, 0.35) * Math.pow(hR, 0.25);
+  const ROLLING_RESISTANCE_0 = isExactBase ? BASE.ROLLING_RESISTANCE_0 : roundTo(BASE.ROLLING_RESISTANCE_0 * rr0Scale, 2);
+  const ROLLING_RESISTANCE_1 = isExactBase ? BASE.ROLLING_RESISTANCE_1 : roundTo(BASE.ROLLING_RESISTANCE_1 * Math.pow(wR, 0.20) * Math.pow(1 / dR, 0.15), 5);
+
+  const SIDEWALL_K_MULT = isExactBase ? BASE.SIDEWALL_K_MULT : roundTo(clamp(BASE.SIDEWALL_K_MULT * Math.pow(1 / hR, 0.18) * Math.pow(stretchRatio, 0.12), 0.78, 1.12), 3);
+
+  // Realistic width + diameter load-reference scaling on the SAME A048 compound
+  const kw = parseFloat(opts.gripMode);
+  const effRatio = kw === 0 ? 1.0 : Math.pow(wR, kw) * Math.pow(dR, 0.15 * (kw / 0.65));
+  const useExactMu = isExactGeom || kw === 0;
+  const dyLut = scaleMuLut(BASE.LUTS.dy, useExactMu, effRatio, 0.155);
+  const dxLut = scaleMuLut(BASE.LUTS.dx, useExactMu, effRatio, 0.105);
+
+  // Camber spring mult: stiffer shorter/wider carcass drops slightly less with camber
+  const csSlopeScale = isExactBase ? 1.0 : clamp(Math.pow(1 / wR, 0.15) * Math.pow(hR, 0.20), 0.70, 1.35);
+  const csLut = BASE.LUTS.camber_spring.map(([deg, y]) => [deg, isExactBase ? y : roundTo(1.0 - (1.0 - y) * csSlopeScale, 4)]);
+
+  // Optional mild profile-based DCAMBER tweak (off by default to preserve base A048 curve)
+  let dcamberLut = BASE.LUTS.dcamber.map(([x, y]) => [x, y]);
+  if (opts.scaleDcamber && !isExactBase) {
+    const gainMod = clamp(Math.pow(1 / hR, 0.15) * Math.pow(stretchRatio, 0.12), 0.85, 1.15);
+    dcamberLut = BASE.LUTS.dcamber.map(([x, y]) => {
+      if (y > 1.0) return [x, roundTo(1.0 + (y - 1.0) * gainMod, 4)];
+      return [x, y];
+    });
+  }
+
+  // Thermals
+  const tBase = axleKey === 'FRONT' ? BASE.THERMAL_FRONT : BASE.THERMAL_REAR;
+  const thermal = { ...tBase };
+  if (opts.scaleThermals && !isExactGeom) {
+    const areaScale = Math.pow(wR, 0.35) * Math.pow(dR, 0.25);
+    thermal.COOL_FACTOR = roundTo(tBase.COOL_FACTOR * Math.pow(areaScale, 0.35), 2);
+    thermal.ROLLING_K = roundTo(tBase.ROLLING_K * Math.pow(1 / areaScale, 0.20) * Math.pow(hR, 0.15), 4);
+    thermal.SURFACE_ROLLING_K = roundTo(tBase.SURFACE_ROLLING_K * Math.pow(wR, 0.12), 4);
+    thermal.FRICTION_K = roundTo(tBase.FRICTION_K * Math.pow(1 / wR, 0.15), 4);
+  }
+
+  return {
+    W, AR, RIM, J, autoJ, H, D, stretchRatio, curStretch, isExactBase,
+    WIDTH: roundTo(W / 1000, 3),
+    RADIUS,
+    RIM_RADIUS,
+    ANGULAR_INERTIA,
+    DAMP,
+    RATE,
+    RELAXATION_LENGTH,
+    ROLLING_RESISTANCE_0,
+    ROLLING_RESISTANCE_1,
+    FRICTION_LIMIT_ANGLE,
+    PRESSURE_STATIC: spec.psi,
+    PRESSURE_SPRING_GAIN,
+    FLEX_GAIN,
+    SIDEWALL_K_MULT,
+    dyLut,
+    dxLut,
+    csLut,
+    dcamberLut,
+    thermal,
+  };
+}
+
+function fmtLut(pts, yDec) {
+  return pts.map(([x, y]) => `${x}|${typeof yDec === 'number' ? y.toFixed(yDec) : y}`).join('\n');
+}
+
+function fmtExactBaseLut(name) {
+  const exactMap = {
+    camber_spring: `-10|0.88\n-8|0.91\n-6|0.935\n-4|0.955\n-2|0.985\n-1|0.995\n0|1.00\n1|0.995\n2|0.985\n4|0.955\n6|0.935\n8|0.91\n10|0.88`,
+    dcamber: `-90|0.75\n-10|0.94\n-7|1.00\n-6|1.02\n-5|1.035\n-4|1.045\n-3|1.05\n-2|1.04\n-1|1.02\n0|1.00\n1|0.985\n2|0.97\n3|0.955\n4|0.94\n5|0.92\n6|0.90\n10|0.85\n90|0.72`,
+    fl: `0|0.85\n20|0.86\n40|0.87\n65|0.875\n85|0.875\n105|0.87\n140|0.86\n200|0.84\n300|0.81`,
+    fs: `0|3.5\n20|3.2\n40|2.8\n65|2.5\n100|2.5\n140|2.6\n200|2.8\n300|3.0`,
+    perfcurve: `0|0.82\n20|0.92\n40|0.96\n55|0.99\n65|1.00\n75|1.00\n85|1.00\n95|1.00\n105|0.98\n120|0.96\n140|0.94\n160|0.88\n200|0.82\n250|0.62`,
+    wearcurve: `0|100\n1.0|100\n5.0|99.2\n10.0|98.2\n20.0|96.0\n30.0|93.5\n45.0|90.0\n65.0|85.5\n90.0|80.0`,
+  };
+  return exactMap[name];
+}
+
+function buildTyresIni(F, R, staggered, pfx) {
+  const fTag = `${pfx}_${F.W}`;
+  const rTag = `${pfx}_${R.W}`;
+  const label = staggered && F.W !== R.W
+    ? `Yokohama ADVAN A048 (${F.W}/${R.W} Staggered)`
+    : (staggered ? `Yokohama ADVAN A048 (${F.W}/${F.AR}R${F.RIM} F / ${R.W}/${R.AR}R${R.RIM} R)` : `Yokohama ADVAN A048 (${F.W} Square)`);
+  const shortName = staggered && F.W !== R.W ? `A048-${F.W}/${R.W}` : `A048-${F.W}`;
+
+  return `[HEADER]
+VERSION=10
+
+[VIRTUALKM]
+USE_LOAD=1
+
+[EXPLOSION]
+TEMPERATURE=600
+
+[ADDITIONAL1]
+CAMBER_TEMP_SPREAD_K=1.4
+BLANKETS_TEMP=50
+
+[_EXTENSION]
+USE_NEW_RR_SLIP=1
+PRACTICAL_TEMP_RATIO=0.35
+EXTENDED_RAYTRACING=0
+LATERAL_RAYS=0
+LONGITUDINAL_RAYS=0
+MAX_RAY_ANGLE=60
+MAX_RAY_WIDTH_RATIO=1.3
+DISABLE_RAY_DOUBLING=1
+
+[COMPOUND_DEFAULT]
+INDEX=0
+
+; =========================================================================
+; COMPOUND 0: ${F.W}/${F.AR}R${F.RIM} F / ${R.W}/${R.AR}R${R.RIM} R (YOKOHAMA ADVAN A048)
+; Generated from RedX 235/45R17 A048 base (Rim ${F.J}J F / ${R.J}J R)
+; =========================================================================
+
+[FRONT]
+NAME=${label}
+SHORT_NAME=${shortName}
+WIDTH=${F.WIDTH.toFixed(3)}
+RADIUS=${F.RADIUS}
+RIM_RADIUS=${F.RIM_RADIUS.toFixed(4)}
+ANGULAR_INERTIA=${F.ANGULAR_INERTIA}
+DAMP=${F.DAMP}
+RATE=${F.RATE}
+CAMBER_SPRING_MULT=${fTag}_camber_spring.lut
+WEAR_CURVE=${pfx}_semi_wearcurve.lut
+SPEED_SENSITIVITY=${BASE.SPEED_SENSITIVITY.toFixed(4)}
+RELAXATION_LENGTH=${F.RELAXATION_LENGTH}
+ROLLING_RESISTANCE_0=${F.ROLLING_RESISTANCE_0}
+ROLLING_RESISTANCE_1=${F.ROLLING_RESISTANCE_1}
+ROLLING_RESISTANCE_SLIP=${BASE.ROLLING_RESISTANCE_SLIP}
+CAMBER_GAIN=${BASE.CAMBER_GAIN.toFixed(3)}
+DCAMBER_LUT=${pfx}_semi_dcamber.lut
+DCAMBER_LUT_SMOOTH=1
+DX_CAMBER_REF=${BASE.DX_CAMBER_REF}
+DX_CAMBER_MULT=${BASE.DX_CAMBER_MULT}
+FRICTION_LIMIT_ANGLE=${F.FRICTION_LIMIT_ANGLE.toFixed(2)}
+PRESSURE_STATIC=${F.PRESSURE_STATIC}
+PRESSURE_SPRING_GAIN=${F.PRESSURE_SPRING_GAIN}
+PRESSURE_FLEX_GAIN=${BASE.PRESSURE_FLEX_GAIN}
+PRESSURE_RR_GAIN=${BASE.PRESSURE_RR_GAIN}
+PRESSURE_D_GAIN=${BASE.PRESSURE_D_GAIN.toFixed(4)}
+PRESSURE_IDEAL=${BASE.PRESSURE_IDEAL}
+FZ0=${BASE.FZ0}
+DY_CURVE=${fTag}_dy.lut
+DX_CURVE=${fTag}_dx.lut
+FLEX_GAIN=${F.FLEX_GAIN}
+FALLOFF_LEVEL_CURVE=${pfx}_semi_fl.lut
+FALLOFF_SPEED_CURVE=${pfx}_semi_fs.lut
+FALLOFF_YSPEED_MULT=${BASE.FALLOFF_YSPEED_MULT}
+DROPOFF_FACTOR_0=${BASE.DROPOFF_FACTOR_0.toFixed(1)}
+DROPOFF_FACTOR_1=${BASE.DROPOFF_FACTOR_1}
+CX_MULT=${BASE.CX_MULT}
+RADIUS_ANGULAR_K=${BASE.RADIUS_ANGULAR_K.toFixed(3)}
+RADIUS_ANGULAR_K_2=${BASE.RADIUS_ANGULAR_K_2}
+ROLLING_RADIUS_MULT=${BASE.ROLLING_RADIUS_MULT}
+BRAKE_DX_MOD=${BASE.BRAKE_DX_MOD}
+COMBINED_FACTOR=${BASE.COMBINED_FACTOR}
+COMBINED_FACTOR_1=${BASE.COMBINED_FACTOR_1}
+COMBINED_FACTOR_BRAKE_MULT=${BASE.COMBINED_FACTOR_BRAKE_MULT}
+COMBINED_FACTOR_LOAD_K=${BASE.COMBINED_FACTOR_LOAD_K.toFixed(2)}
+SIDEWALL_K_MULT=${F.SIDEWALL_K_MULT}
+SIDEWALL_K_MULT_X=${BASE.SIDEWALL_K_MULT_X.toFixed(1)}
+
+[REAR]
+NAME=${label}
+SHORT_NAME=${shortName}
+WIDTH=${R.WIDTH.toFixed(3)}
+RADIUS=${R.RADIUS}
+RIM_RADIUS=${R.RIM_RADIUS.toFixed(4)}
+ANGULAR_INERTIA=${R.ANGULAR_INERTIA}
+DAMP=${R.DAMP}
+RATE=${R.RATE}
+CAMBER_SPRING_MULT=${rTag}_camber_spring.lut
+WEAR_CURVE=${pfx}_semi_wearcurve.lut
+SPEED_SENSITIVITY=${BASE.SPEED_SENSITIVITY.toFixed(4)}
+RELAXATION_LENGTH=${R.RELAXATION_LENGTH}
+ROLLING_RESISTANCE_0=${R.ROLLING_RESISTANCE_0}
+ROLLING_RESISTANCE_1=${R.ROLLING_RESISTANCE_1}
+ROLLING_RESISTANCE_SLIP=${BASE.ROLLING_RESISTANCE_SLIP}
+CAMBER_GAIN=${BASE.CAMBER_GAIN.toFixed(3)}
+DCAMBER_LUT=${pfx}_semi_dcamber.lut
+DCAMBER_LUT_SMOOTH=1
+DX_CAMBER_REF=${BASE.DX_CAMBER_REF}
+DX_CAMBER_MULT=${BASE.DX_CAMBER_MULT}
+FRICTION_LIMIT_ANGLE=${R.FRICTION_LIMIT_ANGLE.toFixed(2)}
+PRESSURE_STATIC=${R.PRESSURE_STATIC}
+PRESSURE_SPRING_GAIN=${R.PRESSURE_SPRING_GAIN}
+PRESSURE_FLEX_GAIN=${BASE.PRESSURE_FLEX_GAIN}
+PRESSURE_RR_GAIN=${BASE.PRESSURE_RR_GAIN}
+PRESSURE_D_GAIN=${BASE.PRESSURE_D_GAIN.toFixed(4)}
+PRESSURE_IDEAL=${BASE.PRESSURE_IDEAL}
+FZ0=${BASE.FZ0}
+DY_CURVE=${rTag}_dy.lut
+DX_CURVE=${rTag}_dx.lut
+FLEX_GAIN=${R.FLEX_GAIN}
+FALLOFF_LEVEL_CURVE=${pfx}_semi_fl.lut
+FALLOFF_SPEED_CURVE=${pfx}_semi_fs.lut
+FALLOFF_YSPEED_MULT=${BASE.FALLOFF_YSPEED_MULT}
+DROPOFF_FACTOR_0=${BASE.DROPOFF_FACTOR_0.toFixed(1)}
+DROPOFF_FACTOR_1=${BASE.DROPOFF_FACTOR_1}
+CX_MULT=${BASE.CX_MULT}
+RADIUS_ANGULAR_K=${BASE.RADIUS_ANGULAR_K.toFixed(3)}
+RADIUS_ANGULAR_K_2=${BASE.RADIUS_ANGULAR_K_2}
+ROLLING_RADIUS_MULT=${BASE.ROLLING_RADIUS_MULT}
+BRAKE_DX_MOD=${BASE.BRAKE_DX_MOD}
+COMBINED_FACTOR=${BASE.COMBINED_FACTOR}
+COMBINED_FACTOR_1=${BASE.COMBINED_FACTOR_1}
+COMBINED_FACTOR_BRAKE_MULT=${BASE.COMBINED_FACTOR_BRAKE_MULT}
+COMBINED_FACTOR_LOAD_K=${BASE.COMBINED_FACTOR_LOAD_K.toFixed(2)}
+SIDEWALL_K_MULT=${R.SIDEWALL_K_MULT}
+SIDEWALL_K_MULT_X=${BASE.SIDEWALL_K_MULT_X.toFixed(1)}
+
+[THERMAL_FRONT]
+SURFACE_TRANSFER=${F.thermal.SURFACE_TRANSFER.toFixed(4)}
+PATCH_TRANSFER=${F.thermal.PATCH_TRANSFER.toFixed(5)}
+CORE_TRANSFER=${F.thermal.CORE_TRANSFER.toFixed(5)}
+INTERNAL_CORE_TRANSFER=${F.thermal.INTERNAL_CORE_TRANSFER.toFixed(4)}
+FRICTION_K=${F.thermal.FRICTION_K.toFixed(4)}
+ROLLING_K=${F.thermal.ROLLING_K.toFixed(4)}
+PERFORMANCE_CURVE=${pfx}_semi_perfcurve.lut
+GRAIN_GAMMA=${F.thermal.GRAIN_GAMMA.toFixed(1)}
+GRAIN_GAIN=${F.thermal.GRAIN_GAIN.toFixed(2)}
+BLISTER_GAMMA=${F.thermal.BLISTER_GAMMA.toFixed(1)}
+BLISTER_GAIN=${F.thermal.BLISTER_GAIN.toFixed(2)}
+COOL_FACTOR=${F.thermal.COOL_FACTOR.toFixed(2)}
+SURFACE_ROLLING_K=${F.thermal.SURFACE_ROLLING_K.toFixed(4)}
+
+[THERMAL_REAR]
+SURFACE_TRANSFER=${R.thermal.SURFACE_TRANSFER.toFixed(4)}
+PATCH_TRANSFER=${R.thermal.PATCH_TRANSFER.toFixed(5)}
+CORE_TRANSFER=${R.thermal.CORE_TRANSFER.toFixed(5)}
+INTERNAL_CORE_TRANSFER=${R.thermal.INTERNAL_CORE_TRANSFER.toFixed(4)}
+FRICTION_K=${R.thermal.FRICTION_K.toFixed(4)}
+ROLLING_K=${R.thermal.ROLLING_K.toFixed(4)}
+PERFORMANCE_CURVE=${pfx}_semi_perfcurve.lut
+GRAIN_GAMMA=${R.thermal.GRAIN_GAMMA.toFixed(1)}
+GRAIN_GAIN=${R.thermal.GRAIN_GAIN.toFixed(2)}
+BLISTER_GAMMA=${R.thermal.BLISTER_GAMMA.toFixed(1)}
+BLISTER_GAIN=${R.thermal.BLISTER_GAIN.toFixed(2)}
+COOL_FACTOR=${R.thermal.COOL_FACTOR.toFixed(2)}
+SURFACE_ROLLING_K=${R.thermal.SURFACE_ROLLING_K.toFixed(4)}
+`;
+}
+
+// =========================================================================
+// CHARTS (Pure Canvas 2D)
+// =========================================================================
+function drawChart(canvasId, seriesList, xLabelFmt) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const allX = seriesList.flatMap(s => s.pts.map(p => p[0]));
+  const allY = seriesList.flatMap(s => s.pts.map(p => p[1]));
+  const minX = Math.min(...allX), maxX = Math.max(...allX);
+  const rawMinY = Math.min(...allY), rawMaxY = Math.max(...allY);
+  const padY = (rawMaxY - rawMinY) * 0.14 || 0.05;
+  const minY = rawMinY - padY, maxY = rawMaxY + padY;
+
+  const pl = 42, pr = 10, pt = 10, pb = 22;
+  const px = x => pl + ((x - minX) / (maxX - minX || 1)) * (W - pl - pr);
+  const py = y => H - pb - ((y - minY) / (maxY - minY || 1)) * (H - pt - pb);
+
+  // Grid
+  ctx.strokeStyle = '#1f2735';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#7b8799';
+  ctx.font = '10px monospace';
+  for (let i = 0; i <= 4; i++) {
+    const gy = minY + (i / 4) * (maxY - minY);
+    const y = py(gy);
+    ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(W - pr, y); ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText(gy.toFixed(2), pl - 5, y + 3);
+  }
+  for (let i = 0; i <= 3; i++) {
+    const gx = minX + (i / 3) * (maxX - minX);
+    const x = px(gx);
+    ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, H - pb); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillText(xLabelFmt(gx), x, H - 6);
+  }
+
+  for (const s of seriesList) {
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.width || 2;
+    ctx.setLineDash(s.dash || []);
+    ctx.beginPath();
+    s.pts.forEach(([x, y], idx) => {
+      if (idx === 0) ctx.moveTo(px(x), py(y));
+      else ctx.lineTo(px(x), py(y));
+    });
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+// =========================================================================
+// PURE JS STORE-ONLY ZIP BUILDER (Zero external dependencies, offline)
+// =========================================================================
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZipBlob(fileEntries) {
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+
+  for (const [name, content] of Object.entries(fileEntries)) {
+    const nameB = enc.encode(name);
+    const dataB = enc.encode(content);
+    const crc = crc32(dataB);
+
+    const lh = new Uint8Array(30 + nameB.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0, true);
+    lv.setUint16(8, 0, true); // store (no compression)
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataB.length, true);
+    lv.setUint32(22, dataB.length, true);
+    lv.setUint16(26, nameB.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameB, 30);
+
+    const ch = new Uint8Array(46 + nameB.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataB.length, true);
+    cv.setUint32(24, dataB.length, true);
+    cv.setUint16(28, nameB.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameB, 46);
+
+    parts.push(lh, dataB);
+    central.push(ch);
+    offset += lh.length + dataB.length;
+  }
+
+  let cSize = 0;
+  for (const c of central) { parts.push(c); cSize += c.length; }
+
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, central.length, true);
+  ev.setUint16(10, central.length, true);
+  ev.setUint32(12, cSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  parts.push(end);
+
+  return new Blob(parts, { type: 'application/zip' });
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+
+// =========================================================================
+// STATE & UI WIRING
+// =========================================================================
+let isStaggered = false;
+let activeFile = 'tyres.ini';
+let currentFiles = {};
+
+const $ = id => document.getElementById(id);
+
+function readInputs() {
+  const fW = clamp(parseInt($('fW').value, 10) || 235, 155, 355);
+  const fAR = clamp(parseInt($('fAR').value, 10) || 45, 25, 75);
+  const fRim = clamp(parseInt($('fRim').value, 10) || 17, 13, 22);
+  const fJRaw = parseFloat($('fJ').value);
+  const fPsi = clamp(parseInt($('fPsi').value, 10) || 24, 15, 42);
+
+  $('fJ').placeholder = `Auto (${recommendedJ(fW).toFixed(1)}J)`;
+
+  const frontSpec = { W: fW, AR: fAR, RIM: fRim, J: Number.isFinite(fJRaw) ? fJRaw : 0, psi: fPsi };
+  let rearSpec;
+  if (isStaggered) {
+    const rW = clamp(parseInt($('rW').value, 10) || 255, 155, 355);
+    const rAR = clamp(parseInt($('rAR').value, 10) || 40, 25, 75);
+    const rRim = clamp(parseInt($('rRim').value, 10) || 17, 13, 22);
+    const rJRaw = parseFloat($('rJ').value);
+    const rPsi = clamp(parseInt($('rPsi').value, 10) || 25, 15, 42);
+    $('rJ').placeholder = `Auto (${recommendedJ(rW).toFixed(1)}J)`;
+    rearSpec = { W: rW, AR: rAR, RIM: rRim, J: Number.isFinite(rJRaw) ? rJRaw : 0, psi: rPsi };
+  } else {
+    const rPsi = clamp(parseInt($('sqRPsi').value, 10) || 25, 15, 42);
+    rearSpec = { ...frontSpec, psi: rPsi };
+  }
+
+  const pfx = ($('prefix').value || 'tyre').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'tyre';
+  return {
+    frontSpec,
+    rearSpec,
+    pfx,
+    opts: {
+      gripMode: $('gripMode').value,
+      useRimStretch: $('useRimStretch').checked,
+      scaleThermals: $('scaleThermals').checked,
+      scaleDcamber: $('scaleDcamber').checked,
+      isAwd: $('isAwd').checked,
+    }
+  };
+}
+
+function fmtDelta(val, base, dec, unit = '') {
+  const diff = val - base;
+  if (Math.abs(diff) < Math.pow(10, -dec) * 0.5) return `<span class="flat">—</span>`;
+  const pct = base !== 0 ? (diff / base) * 100 : 0;
+  const cls = diff > 0 ? 'pos' : 'neg';
+  const sign = diff > 0 ? '+' : '';
+  return `<span class="${cls}">${sign}${diff.toFixed(dec)}${unit} (${sign}${pct.toFixed(1)}%)</span>`;
+}
+
+function render() {
+  const { frontSpec, rearSpec, pfx, opts } = readInputs();
+  const F = computeTyre(frontSpec, 'FRONT', opts);
+  const R = computeTyre(rearSpec, 'REAR', opts);
+
+  $('frontTag').textContent = `${F.W}/${F.AR}R${F.RIM} · ${F.J.toFixed(1)}J · Ø${F.D.toFixed(1)}mm`;
+  $('rearTag').textContent = `${R.W}/${R.AR}R${R.RIM} · ${R.J.toFixed(1)}J · Ø${R.D.toFixed(1)}mm`;
+  $('legendRear').classList.toggle('hidden', !isStaggered);
+
+  // Build files
+  const files = {};
+  files['tyres.ini'] = buildTyresIni(F, R, isStaggered, pfx);
+  files[`${pfx}_${F.W}_camber_spring.lut`] = F.isExactBase ? fmtExactBaseLut('camber_spring') : fmtLut(F.csLut, 4);
+  files[`${pfx}_${F.W}_dx.lut`] = fmtLut(F.dxLut, 3);
+  files[`${pfx}_${F.W}_dy.lut`] = fmtLut(F.dyLut, 3);
+  if (isStaggered && R.W !== F.W) {
+    files[`${pfx}_${R.W}_camber_spring.lut`] = R.isExactBase ? fmtExactBaseLut('camber_spring') : fmtLut(R.csLut, 4);
+    files[`${pfx}_${R.W}_dx.lut`] = fmtLut(R.dxLut, 3);
+    files[`${pfx}_${R.W}_dy.lut`] = fmtLut(R.dyLut, 3);
+  }
+  files[`${pfx}_semi_dcamber.lut`] = (!opts.scaleDcamber || (F.isExactBase && R.isExactBase))
+    ? fmtExactBaseLut('dcamber')
+    : fmtLut(F.dcamberLut, 4);
+  files[`${pfx}_semi_fl.lut`] = fmtExactBaseLut('fl');
+  files[`${pfx}_semi_fs.lut`] = fmtExactBaseLut('fs');
+  files[`${pfx}_semi_perfcurve.lut`] = fmtExactBaseLut('perfcurve');
+  files[`${pfx}_semi_wearcurve.lut`] = fmtExactBaseLut('wearcurve');
+
+  currentFiles = files;
+  if (!files[activeFile]) activeFile = 'tyres.ini';
+  $('fileCountTag').textContent = `${Object.keys(files).length} files`;
+
+  // Alerts
+  const alerts = [];
+  const dPctF = ((F.D - BASE.D) / BASE.D) * 100;
+  const dMmF = F.D - BASE.D;
+  if (Math.abs(dMmF) >= 3) {
+    alerts.push({ cls: '', text: `Front outer diameter shifts ${dMmF > 0 ? '+' : ''}${dMmF.toFixed(1)} mm (${dPctF > 0 ? '+' : ''}${dPctF.toFixed(1)}%) vs base — update BASEY / ROD_LENGTH and check fender clearance & speedo gearing.` });
+  }
+  if (isStaggered) {
+    const frDiffPct = Math.abs((F.D - R.D) / Math.max(F.D, R.D)) * 100;
+    if (opts.isAwd && frDiffPct > 0.5) {
+      alerts.push({ cls: 'bad', text: `AWD Warning: F/R diameter mismatch is ${frDiffPct.toFixed(2)}% (F ${F.D.toFixed(1)}mm vs R ${R.D.toFixed(1)}mm). Over 0.5% will bind centre diff & fight ABS!` });
+    }
+  }
+  for (const [nm, T] of (isStaggered ? [['Front', F], ['Rear', R]] : [['Tyre', F]])) {
+    if (T.stretchRatio > 1.12) {
+      alerts.push({ cls: '', text: `${nm} rim (${T.J.toFixed(1)}J) is stretched on ${T.W}mm (recommended ~${T.autoJ.toFixed(1)}J).` });
+    } else if (T.stretchRatio < 0.88) {
+      alerts.push({ cls: '', text: `${nm} rim (${T.J.toFixed(1)}J) is pinched on ${T.W}mm (recommended ~${T.autoJ.toFixed(1)}J).` });
+    }
+  }
+  if (alerts.length === 0) {
+    alerts.push({ cls: 'ok', text: F.isExactBase && R.isExactBase
+      ? 'Exact match to your RedX 235/45R17 A048 base files.'
+      : 'Clean fitment — rim width, outer diameter, and AWD radius match all within safe window.' });
+  }
+  $('alerts').innerHTML = alerts.map(a => `<div class="alert ${a.cls}">${a.text}</div>`).join('');
+
+  // Charts (plot 0..9000 N for clarity)
+  const dyBase = BASE.LUTS.dy.filter(([x]) => x <= 9000);
+  const dxBase = BASE.LUTS.dx.filter(([x]) => x <= 9000);
+  const dyF = F.dyLut.filter(([x]) => x <= 9000);
+  const dxF = F.dxLut.filter(([x]) => x <= 9000);
+  const dySeries = [
+    { pts: dyBase, color: '#64748b', dash: [4, 3], width: 1.5 },
+    { pts: dyF, color: '#38bdf8', width: 2.2 }
+  ];
+  const dxSeries = [
+    { pts: dxBase, color: '#64748b', dash: [4, 3], width: 1.5 },
+    { pts: dxF, color: '#38bdf8', width: 2.2 }
+  ];
+  const csSeries = [
+    { pts: BASE.LUTS.camber_spring, color: '#64748b', dash: [4, 3], width: 1.5 },
+    { pts: F.csLut, color: '#38bdf8', width: 2.2 }
+  ];
+  if (isStaggered) {
+    dySeries.push({ pts: R.dyLut.filter(([x]) => x <= 9000), color: '#f59e0b', width: 2.0 });
+    dxSeries.push({ pts: R.dxLut.filter(([x]) => x <= 9000), color: '#f59e0b', width: 2.0 });
+    csSeries.push({ pts: R.csLut, color: '#f59e0b', width: 2.0 });
+  }
+  drawChart('cDY', dySeries, x => `${Math.round(x / 1000)}k`);
+  drawChart('cDX', dxSeries, x => `${Math.round(x / 1000)}k`);
+  drawChart('cCS', csSeries, x => `${Math.round(x)}°`);
+
+  const dy3F = interpPts(F.dyLut, 3000), dy3B = interpPts(BASE.LUTS.dy, 3000);
+  const dx3F = interpPts(F.dxLut, 3000), dx3B = interpPts(BASE.LUTS.dx, 3000);
+  $('dyStat').textContent = `@3kN: ${dy3F.toFixed(3)} (${((dy3F/dy3B-1)*100>=0?'+':'')}${((dy3F/dy3B-1)*100).toFixed(1)}%)`;
+  $('dxStat').textContent = `@3kN: ${dx3F.toFixed(3)} (${((dx3F/dx3B-1)*100>=0?'+':'')}${((dx3F/dx3B-1)*100).toFixed(1)}%)`;
+  $('csStat').textContent = `@-4°: ${interpPts(F.csLut, -4).toFixed(3)}`;
+
+  // Delta table
+  const rows = [
+    ['Sidewall Height', `${BASE.H.toFixed(1)} mm`, `${F.H.toFixed(1)} mm`, fmtDelta(F.H, BASE.H, 1, ' mm'), isStaggered ? `${R.H.toFixed(1)} mm` : null],
+    ['Outer Diameter', `${BASE.D.toFixed(1)} mm`, `${F.D.toFixed(1)} mm`, fmtDelta(F.D, BASE.D, 1, ' mm'), isStaggered ? `${R.D.toFixed(1)} mm` : null],
+    ['RADIUS (m)', `${BASE.RADIUS_FILE.toFixed(4)}`, `${F.RADIUS.toFixed(4)}`, fmtDelta(F.RADIUS, BASE.RADIUS_FILE, 4), isStaggered ? `${R.RADIUS.toFixed(4)}` : null],
+    ['RIM_RADIUS (m)', `${BASE.RIM_RADIUS.toFixed(4)}`, `${F.RIM_RADIUS.toFixed(4)}`, fmtDelta(F.RIM_RADIUS, BASE.RIM_RADIUS, 4), isStaggered ? `${R.RIM_RADIUS.toFixed(4)}` : null],
+    ['RATE (N/m)', `${BASE.RATE}`, `${F.RATE}`, fmtDelta(F.RATE, BASE.RATE, 0), isStaggered ? `${R.RATE}` : null],
+    ['DAMP (Ns/m)', `${BASE.DAMP}`, `${F.DAMP}`, fmtDelta(F.DAMP, BASE.DAMP, 0), isStaggered ? `${R.DAMP}` : null],
+    ['ANGULAR_INERTIA', `${BASE.ANGULAR_INERTIA.toFixed(3)}`, `${F.ANGULAR_INERTIA.toFixed(3)}`, fmtDelta(F.ANGULAR_INERTIA, BASE.ANGULAR_INERTIA, 3), isStaggered ? `${R.ANGULAR_INERTIA.toFixed(3)}` : null],
+    ['FLEX_GAIN', `${BASE.FLEX_GAIN.toFixed(4)}`, `${F.FLEX_GAIN.toFixed(4)}`, fmtDelta(F.FLEX_GAIN, BASE.FLEX_GAIN, 4), isStaggered ? `${R.FLEX_GAIN.toFixed(4)}` : null],
+    ['RELAXATION_LENGTH', `${BASE.RELAXATION_LENGTH.toFixed(4)}`, `${F.RELAXATION_LENGTH.toFixed(4)}`, fmtDelta(F.RELAXATION_LENGTH, BASE.RELAXATION_LENGTH, 4), isStaggered ? `${R.RELAXATION_LENGTH.toFixed(4)}` : null],
+    ['Peak Slip Angle (°)', `${BASE.FRICTION_LIMIT_ANGLE.toFixed(2)}`, `${F.FRICTION_LIMIT_ANGLE.toFixed(2)}`, fmtDelta(F.FRICTION_LIMIT_ANGLE, BASE.FRICTION_LIMIT_ANGLE, 2), isStaggered ? `${R.FRICTION_LIMIT_ANGLE.toFixed(2)}` : null],
+    ['DY @ 3,000 N', `${dy3B.toFixed(3)}`, `${dy3F.toFixed(3)}`, fmtDelta(dy3F, dy3B, 3), isStaggered ? `${interpPts(R.dyLut, 3000).toFixed(3)}` : null],
+    ['DY @ 6,000 N', `${interpPts(BASE.LUTS.dy, 6000).toFixed(3)}`, `${interpPts(F.dyLut, 6000).toFixed(3)}`, fmtDelta(interpPts(F.dyLut, 6000), interpPts(BASE.LUTS.dy, 6000), 3), isStaggered ? `${interpPts(R.dyLut, 6000).toFixed(3)}` : null],
+    ['DX @ 3,000 N', `${dx3B.toFixed(3)}`, `${dx3F.toFixed(3)}`, fmtDelta(dx3F, dx3B, 3), isStaggered ? `${interpPts(R.dxLut, 3000).toFixed(3)}` : null],
+    ['COOL_FACTOR (F/R)', `${BASE.THERMAL_FRONT.COOL_FACTOR}/${BASE.THERMAL_REAR.COOL_FACTOR}`, `${F.thermal.COOL_FACTOR.toFixed(2)}`, fmtDelta(F.thermal.COOL_FACTOR, BASE.THERMAL_FRONT.COOL_FACTOR, 2), isStaggered ? `${R.thermal.COOL_FACTOR.toFixed(2)}` : null],
+  ];
+
+  $('deltaTable').innerHTML = `
+    <thead><tr><th>Parameter</th><th>Base 235/45R17</th><th>${isStaggered ? 'Front' : 'Generated'}</th><th>Delta (${isStaggered ? 'F vs Base' : 'vs Base'})</th>${isStaggered ? '<th>Rear</th>' : ''}</tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td>${isStaggered ? `<td>${r[4]}</td>` : ''}</tr>`).join('')}</tbody>
+  `;
+
+  // File tabs
+  const tabsEl = $('fileTabs');
+  tabsEl.innerHTML = '';
+  Object.keys(files).forEach(fn => {
+    const b = document.createElement('button');
+    b.textContent = fn;
+    b.className = fn === activeFile ? 'active' : '';
+    b.onclick = () => { activeFile = fn; renderPreviewOnly(); };
+    tabsEl.appendChild(b);
+  });
+  renderPreviewOnly();
+}
+
+function renderPreviewOnly() {
+  $('activeFileName').textContent = activeFile;
+  $('codePreview').textContent = currentFiles[activeFile] || '';
+  Array.from($('fileTabs').children).forEach(b => b.classList.toggle('active', b.textContent === activeFile));
+}
+
+function setMode(stag) {
+  isStaggered = stag;
+  $('modeSquare').classList.toggle('active', !stag);
+  $('modeStag').classList.toggle('active', stag);
+  $('rearSection').classList.toggle('hidden', !stag);
+  $('squareRearPsiWrap').classList.toggle('hidden', stag);
+  $('frontLabel').textContent = stag ? 'Front Tyre Size' : 'Tyre Size (Front & Rear)';
+  render();
+}
+
+$('modeSquare').onclick = () => setMode(false);
+$('modeStag').onclick = () => setMode(true);
+
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.onclick = () => {
+    const [w, ar, r] = btn.dataset.preset.split(',');
+    setMode(false);
+    $('fW').value = w; $('fAR').value = ar; $('fRim').value = r; $('fJ').value = '';
+    render();
+  };
+});
+document.querySelectorAll('[data-stagger]').forEach(btn => {
+  btn.onclick = () => {
+    const [fw, far, fr, rw, rar, rr] = btn.dataset.stagger.split(',');
+    setMode(true);
+    $('fW').value = fw; $('fAR').value = far; $('fRim').value = fr; $('fJ').value = '';
+    $('rW').value = rw; $('rAR').value = rar; $('rRim').value = rr; $('rJ').value = '';
+    render();
+  };
+});
+
+$('btnReset').onclick = () => {
+  setMode(false);
+  $('fW').value = 235; $('fAR').value = 45; $('fRim').value = 17; $('fJ').value = '';
+  $('fPsi').value = 24; $('sqRPsi').value = 25; $('prefix').value = 'tyre';
+  $('gripMode').value = '0.65';
+  $('useRimStretch').checked = true;
+  $('scaleThermals').checked = true;
+  $('scaleDcamber').checked = false;
+  $('isAwd').checked = true;
+  activeFile = 'tyres.ini';
+  render();
+};
+
+$('btnCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(currentFiles[activeFile] || '');
+    const old = $('btnCopy').textContent;
+    $('btnCopy').textContent = 'Copied!';
+    setTimeout(() => $('btnCopy').textContent = old, 1200);
+  } catch {
+    alert('Clipboard blocked — select text in preview and copy manually.');
+  }
+};
+
+function saveActive() {
+  const blob = new Blob([currentFiles[activeFile] || ''], { type: 'text/plain;charset=utf-8' });
+  downloadBlob(blob, activeFile);
+}
+$('btnDownloadActive').onclick = saveActive;
+$('btnDownloadOne').onclick = saveActive;
+
+$('btnDownloadZip').onclick = () => {
+  const { frontSpec, rearSpec } = readInputs();
+  const zipName = isStaggered
+    ? `a048_${frontSpec.W}_${rearSpec.W}.zip`
+    : `a048_${frontSpec.W}_${frontSpec.AR}R${frontSpec.RIM}.zip`;
+  downloadBlob(makeZipBlob(currentFiles), zipName);
+};
+
+render();
+</script>
+</body>
+</html>
